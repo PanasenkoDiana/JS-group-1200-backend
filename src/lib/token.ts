@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { TokenService } from "../services/auth/auth.types.js";
+import { UnauthorizedError } from "../shared/errors.js";
 
 type TokenKind = "access" | "refresh";
 
@@ -30,7 +31,6 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 		token: string,
 		type: TokenKind,
 		secret: string,
-		errorCode: string,
 	): number {
 		try {
 			const data = jwt.verify(token, secret, { algorithms: ["HS256"] });
@@ -44,7 +44,7 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 			if (!Number.isSafeInteger(userId) || userId <= 0) throw new Error();
 			return userId;
 		} catch {
-			throw new Error(errorCode);
+			throw new UnauthorizedError();
 		}
 	}
 
@@ -54,9 +54,9 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 		signRefresh: (id: number) =>
 			sign(id, "refresh", options.refreshSecret, options.refreshTtlMs),
 		verifyAccess: (token: string) =>
-			verify(token, "access", options.accessSecret, "INVALID_ACCESS_TOKEN"),
+			verify(token, "access", options.accessSecret),
 		verifyRefresh: (token: string) =>
-			verify(token, "refresh", options.refreshSecret, "INVALID_REFRESH_TOKEN"),
+			verify(token, "refresh", options.refreshSecret),
 		hash: (token: string) => createHash("sha256").update(token).digest("hex"),
 	};
 }

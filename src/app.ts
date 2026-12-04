@@ -6,6 +6,7 @@ import express from "express";
 import type { Config } from "./config.js";
 import { createContainer } from "./container.js";
 import { ROUTES } from "./shared/constants/routes.js";
+import { errorHandler } from "./transport/middlewares/error-handler.js";
 
 export function createApp(config: Config) {
 	const { routers } = createContainer(config);
@@ -17,5 +18,10 @@ export function createApp(config: Config) {
 
 	app.use(ROUTES.PRODUCTS, routers.product);
 	app.use(ROUTES.AUTH, routers.auth);
+
+	// Мы подключаем errorHandler через app.use(errorHandler), 
+	// чтобы Express знал, где находится наш общий обработчик ошибок, 
+	// и мог автоматически передавать ему возникающие ошибки.
+	app.use(errorHandler);
 	return app;
 }

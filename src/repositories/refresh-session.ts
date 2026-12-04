@@ -1,8 +1,8 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { RefreshSession } from "../domain/refresh-session/entity";
 import type { RefreshSessionRepository } from "../domain/refresh-session/repository";
+import type { Database } from "../prisma/db";
 
-type DataBase = typeof import("../prisma/db.js").db;
 
 function toInstant(date: Date) {
 	// створюємо потрібний тип дати для прізма за допопомогую Temporal.instant з кількости мілісекунд
@@ -14,7 +14,7 @@ function toDate(instant: { epochMilliseconds: number }): Date {
 }
 
 export function createRefreshSessionRepository(
-	database: DataBase,
+	database: Database,
 ): RefreshSessionRepository {
 	return {
 		async create(data) {

@@ -3,6 +3,7 @@ import type { ProductService } from "../../services/product/product.types.js";
 import type { ErrorResponse } from "../dto/product/errors.js";
 import type { CreateProductRequest } from "../dto/product/requests.js";
 import type { ProductResponse } from "../dto/product/responses.js";
+import { AppError, ConflictError, InvalidDataError, NotFoundError } from "../../shared/errors.js";
 
 export interface ProductHandlers {
 	getProducts(
@@ -26,114 +27,75 @@ export function createProductHandler(
 ): ProductHandlers {
 	return {
 		async getProducts(req, res) {
-			try {
-				const { take } = req.query;
+			const { take } = req.query;
 
-				if (!take) {
-					const products = await productService.getProducts();
-					res.status(200).json(products);
-					return;
-				}
-
-				const takeNumber = Number(take);
-
-				if (!Number.isInteger(takeNumber) || takeNumber <= 0) {
-					res.status(400).json({ message: "take must be a positive integer" });
-					return;
-				}
-
-				const products = await productService.getProducts(takeNumber);
+			if (!take) {
+				const products = await productService.getProducts();
 				res.status(200).json(products);
-			} catch (error) {
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
+				return;
 			}
+
+			const takeNumber = Number(take);
+
+			if (!Number.isInteger(takeNumber) || takeNumber <= 0) {
+				throw new AppError("Take must be a positive integer", 400)
+			}
+
+			const products = await productService.getProducts(takeNumber);
+			res.status(200).json(products);
 		},
 
 		async getProductById(req, res) {
-			try {
-				const productId = Number(req.params.id);
+			const productId = Number(req.params.id);
 
-				if (!Number.isInteger(productId) || productId <= 0) {
-					res.status(400).json({ message: "id must be a positive integer" });
-					return;
-				}
-
-				const product = await productService.getProductById(productId);
-
-				if (!product) {
-					res.status(404).json({ message: "Product not found" });
-					return;
-				}
-
-				res.status(200).json(product);
-			} catch (error) {
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
+			if (!Number.isInteger(productId) || productId <= 0) {
+				throw new AppError("Id must be a positive integer", 400)
 			}
+
+			const product = await productService.getProductById(productId);
+
+			if (!product) {
+				throw new NotFoundError("Product")
+			}
+
+			res.status(200).json(product);
 		},
 
 		async createProduct(req, res) {
-			try {
-				const body = req.body;
+			const body = req.body;
 
-				if (body === null || typeof body !== "object" || Array.isArray(body)) {
-					res.status(422).json({ message: "Invalid product data" });
-					return;
-				}
-
-				const { name, price, image, categoryId } = body;
-
-				if (
-					typeof name !== "string" ||
-					name.trim().length === 0 ||
-					typeof price !== "number" ||
-					!Number.isFinite(price) ||
-					price <= 0 ||
-					typeof categoryId !== "number" ||
-					!Number.isInteger(categoryId) ||
-					categoryId <= 0 ||
-					(image !== undefined && typeof image !== "string")
-				) {
-					res.status(422).json({ message: "Invalid product data" });
-					return;
-				}
-
-				const product = await productService.createProduct({
-					name,
-					price,
-					image,
-					categoryId,
-				});
-
-				if (!product) {
-					res.status(409).json({ message: "Product already exists" });
-					return;
-				}
-
-				res.status(201).json(product);
-			} catch (error) {
-				if (error instanceof Error && error.message === "CATEGORY_NOT_FOUND") {
-					res.status(404).json({ message: "Category not found" });
-					return;
-				}
-				if (
-					error instanceof Error &&
-					error.message === "PRODUCT_ALREADY_EXIST"
-				) {
-					res.status(409).json({ message: "Product already exists" });
-					return;
-				}
-				if (
-					error instanceof Error &&
-					error.message === "INVALID_PRODUCT_DATA"
-				) {
-					res.status(422).json({ message: "Invalid product data" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
+			if (body === null || typeof body !== "object" || Array.isArray(body)) {
+				throw new InvalidDataError("Product")
 			}
+
+			const { name, price, image, categoryId } = body;
+
+			if (
+				typeof name !== "string" ||
+				name.trim().length === 0 ||
+				typeof price !== "number" ||
+				!Number.isFinite(price) ||
+				price <= 0 ||
+				typeof categoryId !== "number" ||
+				!Number.isInteger(categoryId) ||
+				categoryId <= 0 ||
+				(image !== undefined && typeof image !== "string")
+			) {
+				throw new InvalidDataError("Product")
+			}
+
+			const product = await productService.createProduct({
+				name,
+				price,
+				image,
+				categoryId,
+			});
+
+			if (!product) {
+				throw new ConflictError("Product")
+			}
+
+			res.status(201).json(product);
 		},
 	};
 }

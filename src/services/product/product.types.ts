@@ -15,6 +15,7 @@ export interface ProductService {
 		take?: number,
 		categoryId?: number,
 	): Promise<ProductWithCategory[]>;
-	getProductById(id: number): Promise<ProductWithCategory | null>;
+	// getProductById(id: number): Promise<ProductWithCategory | null>; -> Promise<ProductWithCategory>;
+	getProductById(id: number): Promise<ProductWithCategory>;
 	createProduct(input: CreateProductInput): Promise<Product | null>;
 }

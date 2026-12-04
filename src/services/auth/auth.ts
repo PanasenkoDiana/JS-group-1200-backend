@@ -1,5 +1,6 @@
 import type { RefreshSessionRepository } from "../../domain/refresh-session/repository.js";
 import type { UserRepository } from "../../domain/user/repository.js";
+import { InvalidDataError, NotFoundError, UnauthorizedError } from "../../shared/errors.js";
 
 import type {
 	AuthService,
@@ -32,13 +33,16 @@ export function createAuthService({
 			const email = input.email.trim().toLowerCase();
 			// Змінено звернення до репозиторію користувачів repository -> users.
 			const user = await users.getByEmail(email);
+
 			if (
 				!user ||
 				// Змінено звернення до сервісу перевірки пароля passwordHasher -> passwords.
 				!(await passwords.verify(user.passwordHash, input.password))
 			) {
-				throw new Error("INVALID_DATA");
+				// throw new Error("INVALID_DATA"); ->
+				throw new InvalidDataError("User")
 			}
+
 			// Додано створення refresh-токена через tokens.signRefresh().
 			// Токен створюється окремо, щоб його можна було зберегти в базі даних.
 			const refreshToken = tokens.signRefresh(user.id);
@@ -69,11 +73,11 @@ export function createAuthService({
 				session.userId !== userId ||
 				session.expiresAt <= new Date()
 			) {
-				throw new Error("INVALID_REFRESH_TOKEN");
+				throw new UnauthorizedError()
 			}
 			// Змінено repository -> users
 			const user = await users.getById(userId);
-			if (!user) throw new Error("INVALID_REFRESH_TOKEN");
+			if (!user) throw new UnauthorizedError()
 			// Змінено tokenSign.signRefreshToken -> tokens.signRefresh
 			const newRefreshToken = tokens.signRefresh(userId);
 			const changedToken = await sessions.rotate(
@@ -81,7 +85,7 @@ export function createAuthService({
 				tokens.hash(newRefreshToken),
 				new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
 			);
-			if (!changedToken) throw new Error("INVALID_REFRESH_TOKEN");
+			if (!changedToken) throw new UnauthorizedError()
 			return {
 				// tokenSign.signAccessToken -> tokens.signAccess
 				accessToken: tokens.signAccess(user.id),
@@ -91,7 +95,7 @@ export function createAuthService({
 		async me(userId) {
 			// Змінено repository -> users
 			const user = await users.getById(userId);
-			if (!user) throw new Error("UNAUTHORIZED");
+			if (!user) throw new UnauthorizedError()
 			return {
 				id: user.id,
 				email: user.email,
