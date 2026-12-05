@@ -27,39 +27,20 @@ export interface AuthHandlers {
 
 export function createAuthHandlers(service: AuthService): AuthHandlers {
 	return {
+		
 		async register(req, res) {
-			try {
-				const { email, password } = req.body;
-				const user = await service.register({ email, password });
-				res.status(201).json(user);
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message === "EMAIL_ALREADY_EXISTS"
-				) {
-					res.status(409).json({ message: "Email already exists" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const { email, password } = req.body;
+			const user = await service.register({ email, password });
+			res.status(201).json(user);
 		},
 
 		async login(req, res) {
-			try {
-				const { email, password } = req.body;
-				const result = await service.login({ email, password });
-				setAuthCookies(res, result);
-				res.status(200).json({ user: result.user });
-			} catch (error) {
-				if (error instanceof Error && error.message === "INVALID_DATA") {
-					res.status(401).json({ message: "Invalid credentials" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const { email, password } = req.body;
+			const result = await service.login({ email, password });
+			setAuthCookies(res, result);
+			res.status(200).json({ user: result.user });
 		},
+
 		async refresh(req, res) {
 			// Змінено отримання refresh-токена:
 			// замість прямого звернення до req.cookies використовується функція readRefreshToken().
@@ -69,57 +50,31 @@ export function createAuthHandlers(service: AuthService): AuthHandlers {
 				res.status(401).json({ message: "Unauthorized" });
 				return;
 			}
-
-			try {
-				const tokens = await service.refresh(token);
-
-				setAuthCookies(res, tokens);
-
-				res.status(200).json({ message: "Tokens updated" });
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message === "INVALID_REFRESH_TOKEN"
-				) {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const tokens = await service.refresh(token);
+			setAuthCookies(res, tokens);
+			res.status(200).json({ message: "Tokens updated" });
 		},
+
 		async me(req, res) {
-			try {
-				const userId: number = res.locals.userId;
-				const user = await service.me(userId);
-				res.status(200).json(user);
-			} catch (error) {
-				if (error instanceof Error && error.message === "UNAUTHORIZED") {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
-				console.error(error);
-				res.status(500).json({ message: "Internal server error" });
-			}
+			const userId: number = res.locals.userId;
+			const user = await service.me(userId);
+			res.status(200).json(user);
 		},
+		
 		async logout(req, res) {
-			try {
-				// Змінено отримання refresh-токена:
-				// замість прямого звернення до req.cookies використовується функція readRefreshToken().
-				const token = readRefreshToken(req);
+			// Змінено отримання refresh-токена:
+			// замість прямого звернення до req.cookies використовується функція readRefreshToken().
+			const token = readRefreshToken(req);
 
-				await service.logout(typeof token === "string" ? token : undefined);
+			await service.logout(typeof token === "string" ? token : undefined);
 
-				// Змінено видалення cookies:
-				// замість окремого видалення access- і refresh-токенів
-				// використовується функція clearAuthCookies().
-				clearAuthCookies(res);
+			// Змінено видалення cookies:
+			// замість окремого видалення access- і refresh-токенів
+			// використовується функція clearAuthCookies().
+			clearAuthCookies(res);
 
-				res.status(200).json({ message: "Logout successfully" });
-			} catch (error) {
-				console.error(error);
-				res.status(500).json({ message: "Internal server ERROR" });
-			}
-		},
-	};
+			res.status(200).json({ message: "Logout successfully" });
+		}
+	}
 }
+

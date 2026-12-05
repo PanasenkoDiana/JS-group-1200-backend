@@ -10,7 +10,7 @@ import { createProductRepository } from "./repositories/product";
 import { createRefreshSessionRepository } from "./repositories/refresh-session";
 import { createUserRepository } from "./repositories/user";
 import { createAuthService } from "./services/auth/auth";
-import { createProductService } from "./services/product";
+import { createProductService } from "./services/product/product";
 import { createAuthHandlers } from "./transport/handlers/auth";
 import { createProductHandler } from "./transport/handlers/product";
 import { createRequireAuth } from "./transport/middlewares/require-auth";

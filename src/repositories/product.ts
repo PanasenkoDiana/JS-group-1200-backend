@@ -1,11 +1,10 @@
 import { isStructuredError } from "@prisma/orm-postgres/utils";
 import type { Product } from "../domain/product/entity.ts";
 import type { ProductRepository } from "../domain/product/repository.ts";
+import type { Database } from "../prisma/db.js";
+import { ConflictError } from "../shared/errors.js";
 
-// отримуємо тип prisma database client
-type DataBase = typeof import("../prisma/db.js").db;
-
-export function createProductRepository(database: DataBase): ProductRepository {
+export function createProductRepository(database: Database): ProductRepository {
 	return {
 		async getAll(take, categoryId) {
 			// database - підключення до БД
@@ -56,15 +55,7 @@ export function createProductRepository(database: DataBase): ProductRepository {
 					// Код 23505 означає unique violation (порушує унікальність поля)
 					error.sqlState === "23505"
 				) {
-					throw new Error("PRODUCT_ALREADY_EXIST");
-				}
-				if (
-					// Функція перевіряє чи є об'єкт помилки
-					// структурованим об'єктом нашої orm
-					isStructuredError(error) &&
-					error.code === "ORM.RELATION_ROW_MISSING"
-				) {
-					throw new Error("CATEGORY_NOT_FOUND");
+					throw new ConflictError("Product")
 				}
 				throw error;
 			}

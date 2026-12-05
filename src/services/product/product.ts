@@ -1,8 +1,10 @@
-import type { ProductRepository } from "../domain/product/repository.js";
+import type { ProductRepository } from "../../domain/product/repository.js";
+import { NotFoundError } from "../../shared/errors.js";
+
 import type {
 	CreateProductInput,
 	ProductService,
-} from "./product/product.types.js";
+} from "./product.types.js";
 
 export function createProductService(
 	repository: ProductRepository,
@@ -11,8 +13,10 @@ export function createProductService(
 		getProducts(take?: number, categoryId?: number) {
 			return repository.getAll(take, categoryId);
 		},
-		getProductById(id: number) {
-			return repository.getById(id);
+		async getProductById(id: number) {
+			const product = await repository.getById(id)
+			if (!product)	throw new NotFoundError("product")
+			return product
 		},
 		//створюємо асинхронну функцію створення продукту
 		//у параметрах вказуемо те, що приходить від кліенту
