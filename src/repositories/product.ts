@@ -6,29 +6,50 @@ import { ConflictError, NotFoundError } from "../shared/errors.js";
 
 export function createProductRepository(database: Database): ProductRepository {
 	return {
-		async getAll(take, categoryId) {
-			// database - підключення до БД
-			// ORM - інструмент для роботи з БД
-			//  public - схема БД
-			// Product - таблиця продуктів
-			// orderBy - сортируємо продукти
-			// product.id.asc - сортируємо продукти зо зростанням id (desc - за зменшенням)
-			const query =
-				categoryId !== undefined
-					? database.orm.public.Product.where({ categoryId })
-							// використовується для загрузки зв'язаних данних (relations)
-							.include("category")
-							.orderBy((product) => product.id.asc())
-					: database.orm.public.Product.include("category").orderBy((product) =>
-							product.id.asc(),
-						);
+		// Это деструктуризация объекта с параметрами функции и значениями по умолчанию.
+		async getAll({ offset = 0, take, categoryId } = {}) {
+			// Получаем доступ к таблице Product в базе данных
+			const products = database.orm.public.Product
 
-			if (!take) {
-				return query.all();
-			}
-			// limit - обмежує число продуктів
-			// all - отримує всі знайдені продукти
-			return query.limit(take).all();
+			// Проверяем, передана ли категория.
+			// Если categoryId есть — выбираем только товары этой категории.
+			// Если categoryId нет — работаем со всеми товарами.
+			const filtered =
+				categoryId !== undefined
+					? products.where({ categoryId })
+					: products
+
+			// Подготавливаем список товаров:
+			// 1. include("category") — дополнительно получаем информацию о категории каждого товара.
+			// 2. orderBy(...) — сортируем товары по ID от меньшего к большему.
+			// 3. offset(offset) — пропускаем указанное количество товаров.
+			const orderer = filtered
+				.include("category")
+				.orderBy((product) => product.id.asc())
+				.offset(offset)
+
+			// Если take не передан — получаем все оставшиеся товары.
+			// Если take передан — ограничиваем количество получаемых товаров.
+			const data = take === undefined
+				? await orderer.all()
+				: await orderer.limit(take).all()
+
+			// Считаем общее количество товаров, подходящих под фильтр категории.
+			// Здесь не учитываем offset и take, потому что нам нужно узнать
+			// количество всех подходящих товаров, а не только текущей страницы.
+			//aggregate() — это метод для выполнения агрегатных операций над данными из базы данных.
+
+			// Проще говоря, он позволяет не получать все записи целиком, 
+			// а выполнять вычисления над ними: например, 
+			// считать количество, находить сумму, среднее значение, минимум или максимум.
+			const { total } = await filtered.aggregate((aggregate) => ({
+				total: aggregate.count()
+			}))
+
+			// Возвращаем объект с двумя значениями:
+			// data — полученные товары.
+			// total — общее количество товаров, подходящих под фильтр.
+			return { data, total }
 		},
 		async getById(id) {
 			// where - знайти продукт з указаним параметром

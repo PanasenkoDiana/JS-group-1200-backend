@@ -4,3 +4,9 @@ export interface CreateProductRequest {
 	image?: string;
 	categoryId: number;
 }
+
+export interface ProductsQuery{
+	page?: number
+	take?: number
+	categoryId?: number 
+}
