@@ -2,33 +2,32 @@ import { isStructuredError } from "@prisma/orm-postgres/utils";
 import type { Product } from "../domain/product/entity.ts";
 import type { ProductRepository } from "../domain/product/repository.ts";
 import type { Database } from "../prisma/db.js";
-import { ConflictError } from "../shared/errors.js";
+import { ConflictError, NotFoundError } from "../shared/errors.js";
 
 export function createProductRepository(database: Database): ProductRepository {
 	return {
-		async getAll(take, categoryId) {
-			// database - підключення до БД
-			// ORM - інструмент для роботи з БД
-			//  public - схема БД
-			// Product - таблиця продуктів
-			// orderBy - сортируємо продукти
-			// product.id.asc - сортируємо продукти зо зростанням id (desc - за зменшенням)
-			const query =
-				categoryId !== undefined
-					? database.orm.public.Product.where({ categoryId })
-							// використовується для загрузки зв'язаних данних (relations)
-							.include("category")
-							.orderBy((product) => product.id.asc())
-					: database.orm.public.Product.include("category").orderBy((product) =>
-							product.id.asc(),
-						);
+		async getAll({ offset = 0, take, categoryId } = {}) {
+			const products = database.orm.public.Product
 
-			if (!take) {
-				return query.all();
-			}
-			// limit - обмежує число продуктів
-			// all - отримує всі знайдені продукти
-			return query.limit(take).all();
+			const filtered =
+				categoryId !== undefined
+					? products.where({ categoryId })
+					: products
+
+			const orderer = filtered
+				.include("category")
+				.orderBy((product) => product.id.asc())
+				.offset(offset)
+
+			const data = take === undefined
+				? await orderer.all()
+				: await orderer.limit(take).all()
+
+			const { total } = await filtered.aggregate((aggregate) => ({
+				total: aggregate.count()
+			}))
+
+			return { data, total }
 		},
 		async getById(id) {
 			// where - знайти продукт з указаним параметром
@@ -55,7 +54,8 @@ export function createProductRepository(database: Database): ProductRepository {
 					// Код 23505 означає unique violation (порушує унікальність поля)
 					error.sqlState === "23505"
 				) {
-					throw new ConflictError("Product")
+					// заменяем throw new Error("PRODUCT_ALREADY_EXIST"); ->  
+					throw new ConflictError("Name")
 				}
 				throw error;
 			}
