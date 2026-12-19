@@ -7,6 +7,7 @@ model Product{
   image String @default("")
   categoryId Int
   category Category @relation(fields: [categoryId], references: [id])
+  itemCart ItemCart[]
 }
 
 model Category{
@@ -20,6 +21,7 @@ model User{
   email String @unique
   passwordHash String
   sessions RefreshSessions[]
+  cart Cart?
 }
 
 model RefreshSessions{
@@ -29,4 +31,22 @@ model RefreshSessions{
   expiresAt DateTime
   createdAt DateTime @default(now())
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Cart{
+  id Int @id @default(autoincrement())
+  userId Int @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemCart ItemCart[]
+}
+
+model ItemCart{
+  id Int @id @default(autoincrement())
+  cartId Int
+  productId Int
+  ammount Int @default(1)
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
 }
