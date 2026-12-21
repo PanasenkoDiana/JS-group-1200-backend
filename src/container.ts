@@ -37,10 +37,13 @@ export function createContainer(config: Config) {
 	);
 	const authRouter = createAuthRouter(createAuthHandlers(auth), requireAuth);
 
+	// підключаете кошик
+
 	return {
 		routers: {
 			product: productRouter,
 			auth: authRouter,
+			// сюди теж
 		},
 	};
 }

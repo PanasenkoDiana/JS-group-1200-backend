@@ -37,9 +37,32 @@ export function createCartRepository(database: Database):CartRepository{
                     conflictOn: key,
                     create: { ...key, ammount: 1 },
                     update: { ammount: (item?.ammount ?? 0) + 1 },
-            });
-
+                });
             })
+        },
+        async setAmmount(userId, productId, ammount){
+            const cart = await Cart.first({userId})
+            if (!cart){
+                return false
+            }
+            const item = await ItemCart.where({
+                cartId: cart.id,
+                productId
+            }).update({
+                ammount
+            })
+            return item !== null
+        },
+        async delete(userId, productId){
+            const cart = await Cart.first({userId})
+            if (!cart){
+                return false
+            }
+            const item = await ItemCart.where({
+                cartId: cart.id,
+                productId
+            }).delete()
+            return item !== null
         }
     }
 }
