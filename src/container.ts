@@ -6,6 +6,7 @@ import { createPasswordHasher } from "./lib/password";
 import { createTokenService } from "./lib/token";
 import { createDb } from "./prisma/db";
 
+import { createCartRepository } from "./repositories/cart";
 import { createProductRepository } from "./repositories/product";
 import { createRefreshSessionRepository } from "./repositories/refresh-session";
 import { createUserRepository } from "./repositories/user";
@@ -16,6 +17,9 @@ import { createProductHandler } from "./transport/handlers/product";
 import { createRequireAuth } from "./transport/middlewares/require-auth";
 import { createAuthRouter } from "./transport/routers/auth";
 import { createProductRouter } from "./transport/routers/product";
+import { createCartService } from "./services/cart/cart";
+import { createCartHandler } from "./transport/handlers/cart";
+import { createCartRouter } from "./transport/routers/cart";
 
 export function createContainer(config: Config) {
 	const db = createDb(config.databaseUrl);
@@ -37,13 +41,16 @@ export function createContainer(config: Config) {
 	);
 	const authRouter = createAuthRouter(createAuthHandlers(auth), requireAuth);
 
-	// підключаете кошик
+	const cartRouter = createCartRouter(
+		createCartHandler(createCartService(createCartRepository(db))),
+		requireAuth,
+	);
 
 	return {
 		routers: {
 			product: productRouter,
 			auth: authRouter,
-			// сюди теж
+			cart: cartRouter,
 		},
 	};
 }
