@@ -18,7 +18,7 @@ export function createApp(config: Config) {
 
 	app.use(ROUTES.PRODUCTS, routers.product);
 	app.use(ROUTES.AUTH, routers.auth);
-	// сюди теж
+	app.use(ROUTES.CART, routers.cart);
 	
 	app.use(errorHandler)
 	return app;
